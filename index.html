@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13262b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅行英語">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>旅行英語會話教室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: airport wayfinding. Numbered theme "gates" across the top, scene list on the left, dialogue board on the right. */
+:root{
+  --bg:#eef2f1; --panel:#ffffff; --ink:#13262b; --muted:#5b6f73; --line:#d3dcda;
+  --accent:#f2b705; --accent-ink:#13262b; --teal:#0b6b68; --teal-soft:#dcefed;
+  --good:#1d7a46; --bad:#b3372f;
+  --display:"Barlow Condensed","Noto Sans TC",sans-serif;
+  --body:"Barlow","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#0e1b1e; --panel:#16282c; --ink:#e8f0ee; --muted:#93a9ab; --line:#294045;
+  --accent:#f5c230; --accent-ink:#10201f; --teal:#5fc9c2; --teal-soft:#1c3a3b; --good:#5fd08f; --bad:#f08a80;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0e1b1e; --panel:#16282c; --ink:#e8f0ee; --muted:#93a9ab; --line:#294045;
+  --accent:#f5c230; --accent-ink:#10201f; --teal:#5fc9c2; --teal-soft:#1c3a3b; --good:#5fd08f; --bad:#f08a80;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:calc(20px + env(safe-area-inset-top)) 0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-family:var(--display);font-weight:700;font-size:34px;line-height:1.1;margin:0;letter-spacing:.5px;text-wrap:balance}
+h1 span{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:0 8px;margin-right:8px;border-radius:3px}
+.sub{margin:6px 0 0;font-size:14px;opacity:.8}
+.prog{font-family:var(--display);font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog b{color:var(--accent);font-size:26px}
+</style>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><span>EN</span>旅行英語會話教室</h1>
+      <p class="sub">8 個主題、30 個場景。點句子聽發音，切換角色扮演練口說，再用小測驗檢查自己。</p>
+    </div>
+    <div class="prog">已完成場景 <b id="doneN">0</b> / <span id="allN">30</span></div>
+  </div>
+</header>
+
+<style>
+#themes{display:flex;gap:8px;overflow-x:auto;padding:14px 16px;max-width:1080px;margin:0 auto}
+.gate{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px 6px 6px}
+.gate i{font-style:normal;font-family:var(--display);font-weight:700;font-size:18px;background:var(--teal-soft);color:var(--teal);border-radius:4px;min-width:34px;text-align:center;padding:2px 0}
+.gate b{font-weight:600}
+.gate small{display:block;font-size:12px;color:var(--muted);line-height:1.2}
+.gate[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--accent)}
+.gate[aria-pressed="true"] i{background:var(--accent);color:var(--accent-ink)}
+</style>
+<nav id="themes" aria-label="主題"></nav>
+
+<style>
+.board{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;padding-bottom:48px;align-items:start}
+#scenes{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sc{text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:8px 10px;display:flex;gap:8px;align-items:baseline}
+.sc:hover{background:var(--panel)}
+.sc[aria-pressed="true"]{background:var(--panel);border-color:var(--line);border-left:4px solid var(--accent)}
+.sc .n{font-family:var(--display);color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.sc small{display:block;color:var(--muted);font-size:13px}
+.sc .ok{margin-left:auto;color:var(--good);font-weight:700}
+main{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.head{padding:16px 18px 0}
+.head h2{font-family:var(--display);font-size:28px;margin:0;line-height:1.15}
+.head p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.tabs{display:flex;gap:4px;padding:12px 18px 0;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:8px 12px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.tools label{display:flex;align-items:center;gap:6px}
+.tools select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:5px;padding:7px 14px;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.go{background:var(--accent);color:var(--accent-ink)}
+#pane{padding:16px 18px 20px}
+.note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ln{display:flex;gap:10px;max-width:86%}
+.ln.b{align-self:flex-end;flex-direction:row-reverse}
+.who{flex:0 0 auto;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.5px;color:var(--muted);width:58px;padding-top:9px;text-transform:uppercase;line-height:1.1}
+.ln.b .who{text-align:right}
+.bub{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0}
+.ln.b .bub{background:var(--teal-soft);border-color:transparent}
+.bub .en{font-size:17px;font-weight:500;display:block}
+.bub .zh{font-size:14px;color:var(--muted);display:block}
+.ln.now .bub{outline:3px solid var(--accent)}
+.ln.mask .en{filter:blur(6px);user-select:none}
+.ln.mask .bub::after{content:"換你說！點一下看答案";display:block;font-size:12px;color:var(--teal);font-weight:600}
+.hidezh .zh{display:none}
+.hidezh .ln.mask .zh{display:block}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.kp button{width:100%;height:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:6px;padding:10px 12px}
+.kp .en{display:block;font-weight:600;font-size:17px}
+.kp .zh{display:block;color:var(--muted);font-size:14px}
+.q h3{font-size:14px;color:var(--muted);margin:0 0 4px;font-weight:600}
+.q .stem{font-size:20px;font-weight:600;margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.opt.right{border-color:var(--good);box-shadow:inset 4px 0 0 var(--good)}
+.opt.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.opt:disabled{cursor:default;opacity:1}
+.fb{min-height:28px;margin:12px 0;font-weight:600}
+.fb.g{color:var(--good)} .fb.r{color:var(--bad)}
+.score{font-family:var(--display);font-size:54px;font-weight:700;line-height:1;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:760px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  #scenes{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .sc{flex:0 0 auto;background:var(--panel);border-color:var(--line)}
+  .ln{max-width:100%} .who{width:44px}
+  h1{font-size:28px}
+}
+</style>
+<div class="wrap board">
+  <aside id="scenes" aria-label="場景"></aside>
+  <main>
+    <div class="head"><h2 id="sTitle"></h2><p id="sSub"></p></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="talk">對話</button>
+      <button class="tab" role="tab" data-tab="key">重點句</button>
+      <button class="tab" role="tab" data-tab="quiz">小測驗</button>
+    </div>
+    <div class="tools" id="tools">
+      <button class="btn go" id="playAll">▶ 播放整段</button>
+      <label><input type="checkbox" id="showZh" checked> 顯示中文</label>
+      <label for="role">我扮演
+        <select id="role"></select>
+      </label>
+      <label for="rate">語速
+        <select id="rate"><option value="0.7">慢</option><option value="0.9" selected>正常</option><option value="1.1">快</option></select>
+      </label>
+      <button class="btn alt" id="markDone"></button>
+    </div>
+    <div id="pane"></div>
+  </main>
+</div>
+
+<script>
+// [speaker 0/1, English, 中文]
+const T=[
+{c:"STAY",zh:"住宿",en:"Accommodation",s:[
+ {zh:"辦理入住",en:"Checking in",r:["Guest","Clerk"],l:[
+  [1,"Good evening. Welcome to the Harbor Hotel. How can I help you?","晚安，歡迎光臨海港飯店。有什麼需要幫忙的嗎？"],
+  [0,"Hi, I have a reservation under the name Chen.","你好，我有訂房，名字是陳。"],
+  [1,"Let me check. A double room for three nights, is that right?","我查一下。一間雙人房住三晚，對嗎？"],
+  [0,"Yes, that's right. Is breakfast included?","對，沒錯。有含早餐嗎？"],
+  [1,"Yes, breakfast is served from 6:30 to 10 on the second floor.","有的，早餐在二樓，供應時間是六點半到十點。"],
+  [0,"Great. Could I have a room on a higher floor?","太好了。可以給我高一點的樓層嗎？"],
+  [1,"Sure. I can put you on the twelfth floor with a city view.","當然。我可以安排您住十二樓，有市景。"],
+  [0,"That sounds perfect.","聽起來很棒。"],
+  [1,"May I see your passport and a credit card for the deposit?","可以看一下您的護照，還有押金要用的信用卡嗎？"],
+  [0,"Here you are. What time is check-out?","在這裡。退房時間是幾點？"],
+  [1,"Check-out is at 11 a.m. Here is your key card. Room 1208.","退房是上午十一點。這是您的房卡，1208 號房。"],
+  [0,"Thank you. Where is the elevator?","謝謝。電梯在哪裡？"],
+  [1,"It's just around the corner on your left. Enjoy your stay!","就在左手邊轉角。祝您住宿愉快！"]],
+  k:[["I have a reservation under the name …","我有訂房，名字是…"],["Is breakfast included?","有含早餐嗎？"],["What time is check-out?","退房時間是幾點？"],["Could I have a room on a higher floor?","可以給我高樓層的房間嗎？"]]},
+ {zh:"反映客房問題",en:"Reporting a room problem",r:["Guest","Front desk"],l:[
+  [1,"Front desk. How may I help you?","櫃台您好，有什麼需要幫忙的嗎？"],
+  [0,"Hi, this is room 1208. The air conditioner isn't working.","你好，這裡是 1208 號房。冷氣壞了。"],
+  [1,"I'm sorry about that. Is it not turning on at all?","很抱歉。是完全打不開嗎？"],
+  [0,"It turns on, but only warm air comes out.","打得開，但是只吹出熱風。"],
+  [1,"I see. I'll send someone up to take a look right away.","了解。我馬上派人上去看看。"],
+  [0,"Thanks. Also, there's no hot water in the shower.","謝謝。另外，淋浴間沒有熱水。"],
+  [1,"I apologize for the trouble. Would you like to change rooms?","造成您的困擾很抱歉。您想換房間嗎？"],
+  [0,"Yes, please, if another room is available.","好，如果有其他空房的話麻煩了。"],
+  [1,"We have a similar room on the tenth floor. I'll bring the new key up.","十樓有一間類似的房間。我把新房卡送上去。"],
+  [0,"That would be great. Could someone help with my luggage?","太好了。可以請人幫我搬行李嗎？"],
+  [1,"Of course. A bellhop will be there in five minutes.","當然。行李員五分鐘內就到。"],
+  [0,"Thank you for sorting this out so quickly.","謝謝你這麼快處理好。"]],
+  k:[["The air conditioner isn't working.","冷氣壞了。"],["There's no hot water.","沒有熱水。"],["Would you like to change rooms?","您想換房間嗎？"],["I'll send someone up right away.","我馬上派人上去。"]]},
+ {zh:"詢問設施與服務",en:"Asking about facilities",r:["Guest","Concierge"],l:[
+  [0,"Excuse me, what's the Wi-Fi password?","不好意思，Wi-Fi 密碼是多少？"],
+  [1,"It's on the back of your key card holder. The network is Harbor-Guest.","在房卡套背面。網路名稱是 Harbor-Guest。"],
+  [0,"Got it. Is there a gym in the hotel?","知道了。飯店有健身房嗎？"],
+  [1,"Yes, it's on the third floor and it's open 24 hours.","有，在三樓，二十四小時開放。"],
+  [0,"And the swimming pool?","那游泳池呢？"],
+  [1,"The pool is on the roof. It closes at 9 p.m.","泳池在頂樓，晚上九點關閉。"],
+  [0,"Do you have a laundry service?","你們有洗衣服務嗎？"],
+  [1,"We do. Leave the bag at your door before 9 a.m. and it'll be back by evening.","有的。早上九點前把洗衣袋放門口，傍晚就會送回。"],
+  [0,"Could I get a wake-up call at 6 tomorrow?","明天早上六點可以叫我起床嗎？"],
+  [1,"Certainly. A wake-up call at 6 a.m. for room 1008.","沒問題。1008 號房早上六點晨喚。"],
+  [0,"One more thing. Can you keep my bags after I check out?","還有一件事。退房後可以寄放行李嗎？"],
+  [1,"Yes, we can store them for free until the evening.","可以，我們能免費寄放到晚上。"]],
+  k:[["What's the Wi-Fi password?","Wi-Fi 密碼是多少？"],["Do you have a laundry service?","你們有洗衣服務嗎？"],["Could I get a wake-up call at …?","可以在…點叫我起床嗎？"],["Can you keep my bags after I check out?","退房後可以寄放行李嗎？"]]},
+ {zh:"退房",en:"Checking out",r:["Guest","Clerk"],l:[
+  [0,"Good morning. I'd like to check out, please.","早安，我要退房。"],
+  [1,"Certainly. Room number, please?","好的。請問房號是？"],
+  [0,"1008. Here's the key card.","1008。房卡在這裡。"],
+  [1,"Thank you. Did you have anything from the minibar?","謝謝。您有使用迷你吧的東西嗎？"],
+  [0,"Just one bottle of orange juice.","只有一瓶柳橙汁。"],
+  [1,"All right. Here is your bill. Please take a look.","好的。這是您的帳單，請過目。"],
+  [0,"What is this charge for?","這筆費用是什麼？"],
+  [1,"That's the laundry service from Tuesday.","那是星期二的洗衣服務。"],
+  [0,"Oh, right. Can I pay by credit card?","喔對。可以刷卡嗎？"],
+  [1,"Of course. Would you like a printed receipt?","當然。需要紙本收據嗎？"],
+  [0,"Yes, please. And could you call a taxi to the airport?","要，麻煩了。可以幫我叫計程車去機場嗎？"],
+  [1,"Sure. It'll be here in about ten minutes.","沒問題，大約十分鐘後到。"],
+  [0,"Thanks. I really enjoyed my stay.","謝謝。我住得很愉快。"],
+  [1,"We're glad to hear that. Have a safe trip!","很高興聽您這麼說。祝您旅途平安！"]],
+  k:[["I'd like to check out, please.","我要退房。"],["What is this charge for?","這筆費用是什麼？"],["Can I pay by credit card?","可以刷卡嗎？"],["Could you call a taxi to the airport?","可以幫我叫計程車去機場嗎？"]]}
+]},
+{c:"EAT",zh:"餐飲",en:"Dining",s:[
+ {zh:"訂位與入座",en:"Getting a table",r:["Customer","Host"],l:[
+  [1,"Good evening. Do you have a reservation?","晚安。請問有訂位嗎？"],
+  [0,"No, we don't. Do you have a table for four?","沒有。有四個人的位子嗎？"],
+  [1,"There's a twenty-minute wait right now. Is that okay?","現在大約要等二十分鐘，可以嗎？"],
+  [0,"That's fine. Can we wait at the bar?","可以。我們能在吧台等嗎？"],
+  [1,"Of course. May I have your name?","當然。請問貴姓大名？"],
+  [0,"It's Lin. L-I-N.","我姓林，L-I-N。"],
+  [1,"Thank you, Mr. Lin. I'll call you when your table is ready.","謝謝林先生。位子好了我會叫您。"],
+  [1,"Mr. Lin? Your table is ready. This way, please.","林先生？您的位子好了，這邊請。"],
+  [0,"Could we sit by the window?","我們可以坐靠窗的位子嗎？"],
+  [1,"Sure, no problem. Here are your menus.","沒問題。這是菜單。"],
+  [0,"Thanks. Do you have a high chair for the baby?","謝謝。有嬰兒椅嗎？"],
+  [1,"Yes, I'll bring one right over.","有，我馬上拿過來。"]],
+  k:[["Do you have a table for four?","有四個人的位子嗎？"],["Could we sit by the window?","可以坐靠窗的位子嗎？"],["How long is the wait?","要等多久？"],["This way, please.","這邊請。"]]},
+ {zh:"點餐",en:"Ordering food",r:["Customer","Server"],l:[
+  [1,"Are you ready to order?","可以點餐了嗎？"],
+  [0,"Almost. What do you recommend?","快好了。你推薦什麼？"],
+  [1,"The grilled salmon is very popular, and the steak is excellent.","烤鮭魚很受歡迎，牛排也很棒。"],
+  [0,"I'll have the steak, please.","我要牛排，謝謝。"],
+  [1,"How would you like it cooked?","您要幾分熟？"],
+  [0,"Medium, please. Does it come with a side?","五分熟。有附配菜嗎？"],
+  [1,"Yes, you can choose fries, salad, or mashed potatoes.","有，可以選薯條、沙拉或馬鈴薯泥。"],
+  [0,"Salad, please. And I'm allergic to peanuts. Are there any in the dressing?","沙拉。我對花生過敏，醬汁裡有花生嗎？"],
+  [1,"No, the dressing is peanut-free. Anything to drink?","沒有，醬汁不含花生。要喝點什麼嗎？"],
+  [0,"Just water, please. No ice.","水就好，不要冰塊。"],
+  [1,"Would you like a starter?","要來份前菜嗎？"],
+  [0,"Yes, the soup of the day, please.","好，今日例湯。"],
+  [1,"Good choice. I'll be right back with your water.","選得好。我馬上送水過來。"]],
+  k:[["What do you recommend?","你推薦什麼？"],["I'll have the …, please.","我要…，謝謝。"],["I'm allergic to …","我對…過敏。"],["How would you like it cooked?","您要幾分熟？"]]},
+ {zh:"餐點問題與結帳",en:"A problem and the bill",r:["Customer","Server"],l:[
+  [0,"Excuse me. I think there's a mistake with my order.","不好意思，我的餐點好像送錯了。"],
+  [1,"Oh, I'm sorry. What did you order?","喔，抱歉。您點的是什麼？"],
+  [0,"I ordered the chicken pasta, but this is seafood.","我點的是雞肉義大利麵，但這是海鮮的。"],
+  [1,"My apologies. I'll get you the right dish right away.","真是抱歉。我馬上幫您換正確的餐點。"],
+  [0,"Thank you. Also, could we have some more napkins?","謝謝。另外，可以多給我們一些紙巾嗎？"],
+  [1,"Of course. Here you go.","當然，請用。"],
+  [1,"How was everything?","餐點都還滿意嗎？"],
+  [0,"It was delicious. Could we have the bill, please?","很好吃。可以幫我們結帳嗎？"],
+  [1,"Sure. Would you like to pay together or separately?","好的。要一起付還是分開付？"],
+  [0,"Separately, please. Is the service charge included?","分開付。服務費有包含在裡面嗎？"],
+  [1,"Yes, a ten percent service charge is already added.","有，已經加了一成服務費。"],
+  [0,"Okay. Can I take the leftovers to go?","好。剩下的可以打包嗎？"],
+  [1,"Certainly. I'll bring you a box.","當然。我拿盒子給您。"]],
+  k:[["I think there's a mistake with my order.","我的餐點好像送錯了。"],["Could we have the bill, please?","可以幫我們結帳嗎？"],["Together or separately?","一起付還是分開付？"],["Can I take the leftovers to go?","剩下的可以打包嗎？"]]},
+ {zh:"咖啡店外帶",en:"At a coffee shop",r:["Customer","Barista"],l:[
+  [1,"Hi there. What can I get for you?","嗨，要點什麼？"],
+  [0,"Can I get a medium latte, please?","我要一杯中杯拿鐵。"],
+  [1,"Hot or iced?","熱的還是冰的？"],
+  [0,"Iced, with oat milk if you have it.","冰的，如果有燕麥奶的話我要換。"],
+  [1,"We do. That's fifty cents extra. Is that okay?","有的。要加五十分錢，可以嗎？"],
+  [0,"That's fine. Less sugar, please.","可以。請少糖。"],
+  [1,"Sure. Anything to eat?","好的。要吃點什麼嗎？"],
+  [0,"What kind of sandwiches do you have?","你們有哪些三明治？"],
+  [1,"We have ham and cheese, tuna, and a veggie one.","有火腿起司、鮪魚，還有蔬菜的。"],
+  [0,"I'll take the tuna. Could you heat it up?","我要鮪魚的。可以幫我加熱嗎？"],
+  [1,"No problem. For here or to go?","沒問題。內用還是外帶？"],
+  [0,"To go, please.","外帶。"],
+  [1,"That'll be nine dollars and fifty cents. Your name for the order?","一共九塊五。訂單要寫什麼名字？"],
+  [0,"It's Amy. Thanks!","Amy。謝謝！"]],
+  k:[["Can I get a medium latte, please?","我要一杯中杯拿鐵。"],["For here or to go?","內用還是外帶？"],["Less sugar, please.","請少糖。"],["Could you heat it up?","可以幫我加熱嗎？"]]}
+]},
+{c:"SHOP",zh:"購物",en:"Shopping",s:[
+ {zh:"試穿衣服",en:"Trying on clothes",r:["Shopper","Clerk"],l:[
+  [1,"Hello. Are you looking for anything in particular?","您好，在找什麼特別的東西嗎？"],
+  [0,"I'm just looking, thanks. Actually, do you have this jacket in blue?","我只是看看，謝謝。對了，這件外套有藍色的嗎？"],
+  [1,"Yes, we do. What size do you wear?","有的。您穿什麼尺寸？"],
+  [0,"Medium, I think. Can I try it on?","應該是 M 號。可以試穿嗎？"],
+  [1,"Of course. The fitting rooms are at the back.","當然。試衣間在後面。"],
+  [1,"How does it fit?","穿起來合身嗎？"],
+  [0,"It's a little tight. Do you have a larger size?","有點緊。有大一號的嗎？"],
+  [1,"Let me check. Here's a large.","我查一下。這是 L 號。"],
+  [0,"This one fits much better. Is it machine washable?","這件合身多了。可以機洗嗎？"],
+  [1,"Yes, but wash it in cold water.","可以，但要用冷水洗。"],
+  [0,"Good. I'll take it.","好。我要買這件。"],
+  [1,"Great. I'll take it to the register for you.","太好了。我幫您拿到櫃台。"]],
+  k:[["I'm just looking, thanks.","我只是看看，謝謝。"],["Can I try it on?","可以試穿嗎？"],["Do you have a larger size?","有大一號的嗎？"],["I'll take it.","我要買這件。"]]},
+ {zh:"詢問價格與折扣",en:"Prices and discounts",r:["Shopper","Clerk"],l:[
+  [0,"Excuse me, how much is this bag?","不好意思，這個包包多少錢？"],
+  [1,"It's eighty-nine dollars.","八十九元。"],
+  [0,"That's a bit expensive. Is it on sale?","有點貴。有打折嗎？"],
+  [1,"Not this one, but those over there are thirty percent off.","這個沒有，不過那邊的打七折。"],
+  [0,"Is there a discount if I buy two?","買兩個有折扣嗎？"],
+  [1,"Yes. Buy two and get ten percent off the total.","有。買兩件總價打九折。"],
+  [0,"Does the price include tax?","這個價錢含稅嗎？"],
+  [1,"No, tax is added at the register.","沒有，稅是結帳時另外加。"],
+  [0,"I see. Do you have anything cheaper?","了解。有便宜一點的嗎？"],
+  [1,"This smaller one is forty-five dollars.","這個小一點的是四十五元。"],
+  [0,"That's more like it. Can you hold it for me until tomorrow?","這還差不多。可以幫我保留到明天嗎？"],
+  [1,"Sure. I can keep it for you until closing time tomorrow.","可以。我能幫您保留到明天打烊。"]],
+  k:[["How much is this?","這個多少錢？"],["Is it on sale?","有打折嗎？"],["Do you have anything cheaper?","有便宜一點的嗎？"],["Does the price include tax?","價錢含稅嗎？"]]},
+ {zh:"結帳與退稅",en:"Paying and tax refund",r:["Shopper","Cashier"],l:[
+  [1,"Hi. Did you find everything okay?","嗨，東西都找到了嗎？"],
+  [0,"Yes, thank you. Do you take credit cards?","有，謝謝。可以刷卡嗎？"],
+  [1,"We do. Your total is one hundred and twenty dollars.","可以。總共一百二十元。"],
+  [0,"Can I get a tax refund? I'm a tourist.","我可以退稅嗎？我是觀光客。"],
+  [1,"Yes. I need to see your passport, please.","可以。請給我看一下護照。"],
+  [0,"Here it is.","在這裡。"],
+  [1,"Please fill out this form and show it at the airport.","請填這張表，到機場時出示。"],
+  [0,"Okay. Could you wrap this one as a gift?","好。這個可以包成禮物嗎？"],
+  [1,"Sure. Gift wrapping is free.","可以。禮物包裝免費。"],
+  [0,"Perfect. Could I have a separate bag for it?","太好了。可以另外給我一個袋子裝嗎？"],
+  [1,"No problem. Please tap your card here.","沒問題。請在這裡感應卡片。"],
+  [0,"Done. Can I have the receipt, please?","好了。可以給我收據嗎？"],
+  [1,"Here's your receipt. Have a nice day!","這是您的收據。祝您有美好的一天！"]],
+  k:[["Do you take credit cards?","可以刷卡嗎？"],["Can I get a tax refund?","我可以退稅嗎？"],["Could you wrap this as a gift?","可以包成禮物嗎？"],["Can I have the receipt, please?","可以給我收據嗎？"]]},
+ {zh:"退換貨",en:"Returns and exchanges",r:["Shopper","Clerk"],l:[
+  [0,"Hi, I'd like to return these shoes.","你好，我想退這雙鞋。"],
+  [1,"Sure. Is there anything wrong with them?","好的。鞋子有什麼問題嗎？"],
+  [0,"They're too small, and I haven't worn them outside.","太小了，而且我沒穿出門過。"],
+  [1,"Do you have the receipt?","您有收據嗎？"],
+  [0,"Yes, here it is. I bought them two days ago.","有，在這裡。我兩天前買的。"],
+  [1,"Thank you. Would you like a refund or an exchange?","謝謝。您想退款還是換貨？"],
+  [0,"I'd like to exchange them for a bigger size.","我想換大一點的尺寸。"],
+  [1,"Let me check. I'm afraid size 42 is out of stock.","我查一下。很抱歉，42 號沒貨了。"],
+  [0,"Oh. Then can I get a refund instead?","喔。那可以改成退款嗎？"],
+  [1,"Of course. It will go back to your card in three to five days.","當然。款項三到五天內會退回您的卡片。"],
+  [0,"That's fine. Do I need to sign anything?","可以。我需要簽什麼嗎？"],
+  [1,"Just sign here, please. You're all set.","請在這裡簽名就好。都辦好了。"]],
+  k:[["I'd like to return these.","我想退這個。"],["Would you like a refund or an exchange?","您想退款還是換貨？"],["It's out of stock.","沒貨了。"],["Can I get a refund instead?","可以改成退款嗎？"]]}
+]},
+{c:"TOUR",zh:"旅遊",en:"Sightseeing",s:[
+ {zh:"遊客中心",en:"At the visitor center",r:["Tourist","Staff"],l:[
+  [0,"Hello. Do you have a free city map?","你好。有免費的市區地圖嗎？"],
+  [1,"Yes, here you are. Is this your first time here?","有，請拿。您第一次來嗎？"],
+  [0,"Yes. What are the must-see places?","對。有哪些必去的景點？"],
+  [1,"The old town and the castle are the most popular.","舊城區和城堡最受歡迎。"],
+  [0,"How do I get to the castle from here?","從這裡怎麼去城堡？"],
+  [1,"Take bus number 5. It's about fifteen minutes.","搭五號公車，大約十五分鐘。"],
+  [0,"Can I walk there?","走路到得了嗎？"],
+  [1,"You can, but it takes forty minutes and it's uphill.","可以，但要四十分鐘，而且是上坡。"],
+  [0,"I'll take the bus then. Is there a day pass?","那我搭公車好了。有一日券嗎？"],
+  [1,"Yes, it's eight dollars and covers all buses and trams.","有，八元，所有公車和電車都能搭。"],
+  [0,"Great, one pass, please. Any good local food nearby?","太好了，一張。附近有好吃的在地美食嗎？"],
+  [1,"Try the night market on King Street. It opens at six.","可以去國王街的夜市，六點開始。"],
+  [0,"Thanks for your help!","謝謝你的幫忙！"]],
+  k:[["What are the must-see places?","有哪些必去的景點？"],["How do I get to …?","怎麼去…？"],["Is there a day pass?","有一日券嗎？"],["Can I walk there?","走路到得了嗎？"]]},
+ {zh:"購買門票",en:"Buying tickets",r:["Visitor","Ticket clerk"],l:[
+  [0,"Hi. Two adults and one child, please.","你好。兩張成人票、一張兒童票。"],
+  [1,"How old is the child?","小朋友幾歲？"],
+  [0,"She's five.","她五歲。"],
+  [1,"Children under six are free. That's thirty dollars for two adults.","六歲以下免費。兩位成人共三十元。"],
+  [0,"Is there a student discount?","有學生優惠嗎？"],
+  [1,"Yes, with a valid student ID it's ten dollars each.","有，出示有效學生證每張十元。"],
+  [0,"Here's my student card.","這是我的學生證。"],
+  [1,"Then it's twenty-five dollars in total.","那總共是二十五元。"],
+  [0,"Do you have an audio guide in Chinese?","有中文語音導覽嗎？"],
+  [1,"Yes, it's five dollars. You return it at the exit.","有，五元，在出口歸還。"],
+  [0,"One, please. What time do you close?","一台，謝謝。你們幾點關門？"],
+  [1,"We close at six, and the last entry is at five.","六點關門，最後入場是五點。"],
+  [0,"Am I allowed to take photos inside?","裡面可以拍照嗎？"],
+  [1,"Yes, but no flash, please.","可以，但請勿使用閃光燈。"]],
+  k:[["Two adults and one child, please.","兩張成人、一張兒童票。"],["Is there a student discount?","有學生優惠嗎？"],["What time do you close?","你們幾點關門？"],["Am I allowed to take photos?","可以拍照嗎？"]]},
+ {zh:"報名一日遊",en:"Booking a day tour",r:["Traveler","Agent"],l:[
+  [0,"Hi, I'm interested in the island day tour.","你好，我對離島一日遊有興趣。"],
+  [1,"Good choice. When would you like to go?","選得好。您想哪一天去？"],
+  [0,"Tomorrow, if there are still seats.","明天，如果還有位子的話。"],
+  [1,"We have three seats left for tomorrow.","明天還剩三個位子。"],
+  [0,"How long does the tour take?","行程要多久？"],
+  [1,"About eight hours. We leave at 8 and return around 4.","大約八小時。八點出發，四點左右回來。"],
+  [0,"What does the price include?","費用包含哪些？"],
+  [1,"The boat, lunch, and snorkeling gear are all included.","船票、午餐和浮潛裝備都包含。"],
+  [0,"Where do we meet?","我們在哪裡集合？"],
+  [1,"We can pick you up at your hotel. Where are you staying?","我們可以到飯店接您。您住哪裡？"],
+  [0,"At the Harbor Hotel. What should I bring?","海港飯店。我該帶什麼？"],
+  [1,"A swimsuit, a towel, and sunscreen.","泳衣、毛巾和防曬乳。"],
+  [0,"What happens if it rains?","如果下雨怎麼辦？"],
+  [1,"If we cancel, you get a full refund.","如果我們取消，會全額退費。"],
+  [0,"Sounds good. I'll book two seats.","聽起來不錯。我訂兩個位子。"]],
+  k:[["How long does the tour take?","行程要多久？"],["What does the price include?","費用包含哪些？"],["Where do we meet?","在哪裡集合？"],["What happens if it rains?","如果下雨怎麼辦？"]]},
+ {zh:"請人幫忙拍照",en:"Asking for a photo",r:["Tourist","Passerby"],l:[
+  [0,"Excuse me, could you take a picture of us?","不好意思，可以幫我們拍張照嗎？"],
+  [1,"Sure, no problem. Which button do I press?","當然可以。要按哪個按鈕？"],
+  [0,"Just tap the white circle on the screen.","點一下螢幕上的白色圓圈就好。"],
+  [1,"Okay. Do you want the tower in the background?","好。要把塔拍進背景嗎？"],
+  [0,"Yes, please. Can you get the whole tower in?","要，麻煩了。可以把整座塔都拍進去嗎？"],
+  [1,"Let me step back a little. Ready? One, two, three!","我退後一點。準備好了嗎？一、二、三！"],
+  [0,"Could you take one more, just in case?","可以再拍一張嗎？以防萬一。"],
+  [1,"Sure. Say cheese!","好。笑一個！"],
+  [0,"Thank you so much!","太感謝你了！"],
+  [1,"You're welcome. Take a look and see if they're okay.","不客氣。你看一下拍得行不行。"],
+  [0,"They're great. Would you like me to take one of you too?","拍得很好。需要我也幫你拍一張嗎？"],
+  [1,"That would be nice, thanks!","好啊，謝謝！"]],
+  k:[["Could you take a picture of us?","可以幫我們拍張照嗎？"],["Could you take one more?","可以再拍一張嗎？"],["Say cheese!","笑一個！"],["Would you like me to take one of you?","需要我幫你拍一張嗎？"]]}
+]},
+{c:"RIDE",zh:"搭車",en:"Getting around",s:[
+ {zh:"買火車票",en:"Buying a train ticket",r:["Passenger","Ticket agent"],l:[
+  [0,"Hi. One ticket to Boston, please.","你好。一張到波士頓的票。"],
+  [1,"One way or round trip?","單程還是來回？"],
+  [0,"Round trip, coming back on Sunday.","來回，星期天回來。"],
+  [1,"The next train leaves at 10:15. Is that okay?","下一班車十點十五分開，可以嗎？"],
+  [0,"Yes. How long does it take?","可以。車程多久？"],
+  [1,"About three and a half hours.","大約三個半小時。"],
+  [0,"Is it a direct train, or do I need to transfer?","是直達車嗎？還是需要轉車？"],
+  [1,"It's direct. Would you like a window or an aisle seat?","是直達。您要靠窗還是靠走道？"],
+  [0,"Window, please. How much is it?","靠窗。多少錢？"],
+  [1,"Ninety-eight dollars for the round trip.","來回票九十八元。"],
+  [0,"Here's my card. Which platform does it leave from?","這是我的卡。從哪個月台出發？"],
+  [1,"Platform 4. Boarding starts ten minutes before departure.","第四月台。發車前十分鐘開始上車。"],
+  [0,"Thank you very much.","非常感謝。"]],
+  k:[["One way or round trip?","單程還是來回？"],["Do I need to transfer?","需要轉車嗎？"],["Which platform does it leave from?","從哪個月台出發？"],["How long does it take?","要多久？"]]},
+ {zh:"搭計程車",en:"Taking a taxi",r:["Passenger","Driver"],l:[
+  [1,"Hi. Where to?","嗨，要去哪裡？"],
+  [0,"To the Harbor Hotel on Bay Street, please.","麻煩到海灣街的海港飯店。"],
+  [1,"Sure. Do you have any luggage?","好的。有行李嗎？"],
+  [0,"Yes, two suitcases. Could you open the trunk?","有，兩個行李箱。可以開一下後車廂嗎？"],
+  [1,"Of course. Let me help you with those.","當然。我來幫您搬。"],
+  [0,"How long will it take to get there?","到那裡要多久？"],
+  [1,"About twenty-five minutes, depending on traffic.","大約二十五分鐘，要看路況。"],
+  [0,"Roughly how much will it cost?","大概要多少錢？"],
+  [1,"Around thirty dollars. It goes by the meter.","三十元左右，照跳表計費。"],
+  [0,"Okay. Could you turn down the air conditioning a bit?","好。冷氣可以調小一點嗎？"],
+  [1,"No problem. Here we are, the Harbor Hotel.","沒問題。到了，海港飯店。"],
+  [0,"Thanks. Can I pay by card?","謝謝。可以刷卡嗎？"],
+  [1,"Yes. That's twenty-eight fifty.","可以。二十八塊五。"],
+  [0,"Here you go. Keep the change. Could I have a receipt?","給你，不用找了。可以給我收據嗎？"]],
+  k:[["To …, please.","麻煩到…。"],["Could you open the trunk?","可以開一下後車廂嗎？"],["Roughly how much will it cost?","大概要多少錢？"],["Keep the change.","不用找了。"]]},
+ {zh:"搭公車與地鐵",en:"Bus and subway",r:["Traveler","Local"],l:[
+  [0,"Excuse me, does this bus go to the city museum?","不好意思，這班公車有到市立博物館嗎？"],
+  [1,"No, you need the number 12. This is the 21.","沒有，你要搭 12 號。這是 21 號。"],
+  [0,"Oh, thanks. Where can I catch the 12?","喔，謝謝。12 號要在哪裡搭？"],
+  [1,"At the stop across the street.","在對面的站牌。"],
+  [0,"How often does it come?","多久來一班？"],
+  [1,"Every ten minutes or so. The subway is faster, though.","大約十分鐘一班。不過搭地鐵比較快。"],
+  [0,"Which line should I take?","我該搭哪一條線？"],
+  [1,"Take the red line and get off at Central Park station.","搭紅線，在中央公園站下車。"],
+  [0,"How many stops is that?","那是幾站？"],
+  [1,"Three stops. Then it's a five-minute walk.","三站。然後走五分鐘。"],
+  [0,"Where can I buy a ticket?","哪裡可以買票？"],
+  [1,"Use the machines at the entrance. They take cards and cash.","用入口的售票機，可以刷卡和付現。"],
+  [0,"Which exit should I use for the museum?","去博物館要走哪個出口？"],
+  [1,"Exit 2. You'll see the signs.","二號出口。你會看到指標。"],
+  [0,"Thank you. That's really helpful.","謝謝你。幫了大忙。"]],
+  k:[["Does this bus go to …?","這班公車有到…嗎？"],["Which line should I take?","我該搭哪一條線？"],["How many stops is that?","那是幾站？"],["Get off at … station.","在…站下車。"]]},
+ {zh:"租車",en:"Renting a car",r:["Customer","Agent"],l:[
+  [0,"Hi, I booked a car online. The name is Wang.","你好，我在網路上訂了車，名字是王。"],
+  [1,"Yes, a compact car for three days. May I see your driver's license?","有的，小型車三天。可以看一下您的駕照嗎？"],
+  [0,"Here's my international driving permit and passport.","這是我的國際駕照和護照。"],
+  [1,"Thank you. Would you like to add full insurance?","謝謝。您要加全險嗎？"],
+  [0,"How much is it per day?","一天多少錢？"],
+  [1,"Fifteen dollars a day, and it covers everything.","一天十五元，全部都有保。"],
+  [0,"Okay, I'll take it. Does the car have GPS?","好，我要加。車上有導航嗎？"],
+  [1,"Yes, it's built in. The car takes regular gas.","有，內建的。這台車加一般汽油。"],
+  [0,"Do I need to return it with a full tank?","還車時需要加滿油嗎？"],
+  [1,"Yes, please. Otherwise there's a refueling fee.","要，麻煩了。不然會收加油費。"],
+  [0,"Can I return it at the airport instead?","我可以改在機場還車嗎？"],
+  [1,"You can, for a twenty-dollar drop-off fee.","可以，要加二十元的異地還車費。"],
+  [0,"That works. Where do I pick up the car?","可以。我在哪裡取車？"],
+  [1,"It's in space 14, right outside. Here are the keys.","就在外面 14 號車位。這是鑰匙。"]],
+  k:[["I booked a car online.","我在網路上訂了車。"],["Would you like to add insurance?","您要加保險嗎？"],["Do I need to return it with a full tank?","還車時要加滿油嗎？"],["Where do I pick up the car?","我在哪裡取車？"]]}
+]},
+{c:"FLY",zh:"搭機",en:"Air travel",s:[
+ {zh:"機場報到與托運",en:"Check-in and baggage",r:["Passenger","Agent"],l:[
+  [1,"Good morning. Where are you flying to today?","早安。您今天要飛往哪裡？"],
+  [0,"To Vancouver. Here's my passport.","溫哥華。這是我的護照。"],
+  [1,"Thank you. Are you checking any bags?","謝謝。您有行李要托運嗎？"],
+  [0,"Yes, one suitcase. And I have one carry-on.","有，一個行李箱。另外有一件手提行李。"],
+  [1,"Please put the suitcase on the scale.","請把行李箱放到磅秤上。"],
+  [1,"It's two kilos over the limit. There's an extra charge.","超重兩公斤，需要加收費用。"],
+  [0,"Can I move some things to my carry-on?","我可以把一些東西移到手提行李嗎？"],
+  [1,"Sure, go ahead. That's fine now.","可以，請便。現在可以了。"],
+  [0,"Could I have an aisle seat, please?","可以給我靠走道的座位嗎？"],
+  [1,"Let me see. Yes, 24C is available.","我看看。有，24C 還有。"],
+  [0,"Great. Is the flight on time?","太好了。班機準時嗎？"],
+  [1,"Yes. Boarding starts at 9:40 at gate B12.","準時。九點四十分在 B12 登機門開始登機。"],
+  [0,"Do I need to pick up my bag when I transfer?","轉機時需要領行李嗎？"],
+  [1,"No, it's checked through to Vancouver. Here's your boarding pass.","不用，行李直掛溫哥華。這是您的登機證。"]],
+  k:[["Are you checking any bags?","有行李要托運嗎？"],["Could I have an aisle seat?","可以給我靠走道的座位嗎？"],["Is the flight on time?","班機準時嗎？"],["It's over the limit.","超重了。"]]},
+ {zh:"安檢與登機",en:"Security and boarding",r:["Passenger","Officer"],l:[
+  [1,"Boarding pass and passport, please.","請出示登機證和護照。"],
+  [0,"Here you go.","在這裡。"],
+  [1,"Please put your bag and jacket in the tray.","請把包包和外套放進籃子。"],
+  [0,"Do I need to take out my laptop?","筆電需要拿出來嗎？"],
+  [1,"Yes, laptops and liquids go in a separate tray.","要，筆電和液體要放另一個籃子。"],
+  [0,"Should I take off my shoes?","需要脫鞋嗎？"],
+  [1,"No, that's fine. Do you have anything in your pockets?","不用。口袋裡有東西嗎？"],
+  [0,"Just my phone and some coins.","只有手機和一些零錢。"],
+  [1,"Put them in the tray and walk through, please.","請放進籃子，然後走過來。"],
+  [1,"This bottle of water is over 100 milliliters. You can't take it through.","這瓶水超過一百毫升，不能帶過去。"],
+  [0,"Oh, sorry. I forgot about that. You can throw it away.","喔，抱歉，我忘了。可以丟掉。"],
+  [1,"Okay. You're all set.","好的。可以了。"],
+  [0,"Thanks. Which way is gate B12?","謝謝。B12 登機門往哪邊走？"],
+  [1,"Turn right and go straight. It's about a ten-minute walk.","右轉直走，大約走十分鐘。"]],
+  k:[["Do I need to take out my laptop?","筆電需要拿出來嗎？"],["Put your bag in the tray.","把包包放進籃子。"],["You can't take it through.","這個不能帶過去。"],["Which way is gate …?","…登機門往哪邊走？"]]},
+ {zh:"機上服務",en:"On the plane",r:["Passenger","Flight attendant"],l:[
+  [0,"Excuse me, I think you're in my seat. I have 24C.","不好意思，你好像坐到我的位子了。我是 24C。"],
+  [1,"Let me check your boarding passes. Sir, yours is 25C, one row back.","我看一下登機證。先生，您是 25C，在後面一排。"],
+  [0,"Thank you. Could you help me put my bag in the overhead bin?","謝謝。可以幫我把包包放到上面的置物櫃嗎？"],
+  [1,"Sure. There's space right here.","好的。這裡有空位。"],
+  [1,"Would you like chicken with rice or beef with noodles?","您要雞肉飯還是牛肉麵？"],
+  [0,"Chicken, please.","雞肉，謝謝。"],
+  [1,"And something to drink?","要喝點什麼？"],
+  [0,"Apple juice, please. No ice.","蘋果汁，不要冰塊。"],
+  [0,"Could I have a blanket? It's a little cold.","可以給我一條毯子嗎？有點冷。"],
+  [1,"Of course. I'll bring one in a moment.","當然。我等一下拿來。"],
+  [0,"My headphones aren't working. Could I get another pair?","我的耳機壞了。可以換一副嗎？"],
+  [1,"Sure. Here's a new pair.","好的。這是新的。"],
+  [0,"Thanks. What time do we land?","謝謝。我們幾點降落？"],
+  [1,"In about two hours, around 3 p.m. local time.","大約兩小時後，當地時間下午三點左右。"]],
+  k:[["I think you're in my seat.","你好像坐到我的位子了。"],["Could I have a blanket?","可以給我一條毯子嗎？"],["Chicken, please.","雞肉，謝謝。"],["What time do we land?","我們幾點降落？"]]},
+ {zh:"入境審查與海關",en:"Immigration and customs",r:["Traveler","Officer"],l:[
+  [1,"Next, please. May I see your passport?","下一位。請出示護照。"],
+  [0,"Here it is.","在這裡。"],
+  [1,"What's the purpose of your visit?","您此行的目的是什麼？"],
+  [0,"I'm here on vacation.","我是來度假的。"],
+  [1,"How long will you be staying?","您會停留多久？"],
+  [0,"Ten days.","十天。"],
+  [1,"Where will you be staying?","您會住在哪裡？"],
+  [0,"At the Harbor Hotel downtown. Here's my booking.","市中心的海港飯店。這是我的訂房紀錄。"],
+  [1,"Do you have a return ticket?","您有回程機票嗎？"],
+  [0,"Yes, I fly back on the fifteenth.","有，我十五號飛回去。"],
+  [1,"Are you traveling alone?","您一個人旅行嗎？"],
+  [0,"No, I'm with my family.","不是，我和家人一起。"],
+  [1,"Do you have anything to declare? Any food or plants?","有東西要申報嗎？有帶食物或植物嗎？"],
+  [0,"No, nothing to declare.","沒有，沒有要申報的東西。"],
+  [1,"Please look at the camera. All right, enjoy your stay.","請看鏡頭。好了，祝您旅途愉快。"]],
+  k:[["What's the purpose of your visit?","您此行的目的是什麼？"],["I'm here on vacation.","我是來度假的。"],["How long will you be staying?","您會停留多久？"],["Nothing to declare.","沒有要申報的東西。"]]}
+]},
+{c:"HELP",zh:"緊急求助",en:"Getting help",s:[
+ {zh:"藥局買藥",en:"At the pharmacy",r:["Customer","Pharmacist"],l:[
+  [0,"Hi. I'm not feeling well. Can you recommend something?","你好，我不太舒服。可以推薦什麼藥嗎？"],
+  [1,"What are your symptoms?","您有什麼症狀？"],
+  [0,"I have a sore throat and a headache.","我喉嚨痛，還有頭痛。"],
+  [1,"Do you have a fever?","有發燒嗎？"],
+  [0,"A slight one, since last night.","有一點，從昨晚開始。"],
+  [1,"Are you allergic to any medicine?","您對任何藥物過敏嗎？"],
+  [0,"Not that I know of.","就我所知沒有。"],
+  [1,"Then try these tablets. They help with pain and fever.","那試試這種藥錠，可以止痛退燒。"],
+  [0,"How often should I take them?","多久吃一次？"],
+  [1,"One tablet every six hours, after meals.","每六小時一顆，飯後吃。"],
+  [0,"Will it make me sleepy?","吃了會想睡嗎？"],
+  [1,"No, it won't. But see a doctor if you're not better in three days.","不會。但如果三天沒好轉請去看醫生。"],
+  [0,"I will. Do you also have throat lozenges?","我會的。你們也有喉糖嗎？"],
+  [1,"Yes, right here. That's twelve dollars in total.","有，在這裡。總共十二元。"]],
+  k:[["I'm not feeling well.","我不太舒服。"],["I have a sore throat.","我喉嚨痛。"],["How often should I take them?","多久吃一次？"],["Are you allergic to any medicine?","您對任何藥物過敏嗎？"]]},
+ {zh:"遺失物品報案",en:"Reporting a lost item",r:["Tourist","Police officer"],l:[
+  [0,"Excuse me, I need help. I've lost my wallet.","不好意思，我需要幫忙。我的錢包不見了。"],
+  [1,"I'm sorry to hear that. When did you last see it?","很遺憾。您最後一次看到是什麼時候？"],
+  [0,"About an hour ago, at the train station.","大約一小時前，在火車站。"],
+  [1,"Do you think it was lost or stolen?","您覺得是遺失還是被偷？"],
+  [0,"I'm not sure. Maybe someone took it on the train.","我不確定。可能是在火車上被拿走的。"],
+  [1,"What does it look like?","錢包長什麼樣子？"],
+  [0,"It's a small black leather wallet.","是一個黑色的小皮夾。"],
+  [1,"What was inside?","裡面有什麼？"],
+  [0,"Some cash, two credit cards, and my ID card.","一些現金、兩張信用卡和我的身分證。"],
+  [1,"You should call your bank and cancel the cards right away.","您應該馬上打給銀行停卡。"],
+  [0,"I will. Can I get a copy of the police report?","我會的。可以給我一份報案證明嗎？"],
+  [1,"Yes. Please fill out this form with your contact details.","可以。請在這張表填上您的聯絡資料。"],
+  [0,"Will you contact me if someone finds it?","如果有人撿到，你們會聯絡我嗎？"],
+  [1,"Yes, we'll call your hotel as soon as we hear anything.","會的，一有消息我們就打到您的飯店。"]],
+  k:[["I've lost my wallet.","我的錢包不見了。"],["When did you last see it?","您最後一次看到是什麼時候？"],["What does it look like?","它長什麼樣子？"],["Can I get a copy of the police report?","可以給我一份報案證明嗎？"]]},
+ {zh:"行李沒出來",en:"Missing luggage",r:["Passenger","Baggage agent"],l:[
+  [0,"Excuse me, my suitcase didn't come out.","不好意思，我的行李箱沒有出來。"],
+  [1,"I'm sorry. Which flight were you on?","很抱歉。您搭的是哪一班？"],
+  [0,"Flight AC 18 from Taipei.","從台北來的 AC 18 班機。"],
+  [1,"May I see your baggage claim tag?","可以看一下您的行李條嗎？"],
+  [0,"Here it is.","在這裡。"],
+  [1,"Can you describe the bag?","可以描述一下行李的樣子嗎？"],
+  [0,"It's a large gray hard-shell suitcase with a red ribbon.","是灰色的大型硬殼行李箱，綁著紅色緞帶。"],
+  [1,"It looks like it missed the connection. It should arrive tomorrow.","看來是沒趕上轉機。應該明天會到。"],
+  [0,"Can you deliver it to my hotel?","可以送到我的飯店嗎？"],
+  [1,"Yes, free of charge. Please write down the address here.","可以，免費。請在這裡寫下地址。"],
+  [0,"I don't have any clothes with me. What can I do?","我身上沒有換洗衣物。怎麼辦？"],
+  [1,"Keep your receipts. We cover up to one hundred dollars for essentials.","請保留收據。必需品我們最多補助一百元。"],
+  [0,"How can I check the status?","我要怎麼查詢進度？"],
+  [1,"Use this reference number on our website.","在我們的網站輸入這個查詢編號。"]],
+  k:[["My suitcase didn't come out.","我的行李箱沒有出來。"],["Can you describe the bag?","可以描述一下行李嗎？"],["Can you deliver it to my hotel?","可以送到我的飯店嗎？"],["Keep your receipts.","請保留收據。"]]}
+]},
+{c:"CHAT",zh:"社交閒聊",en:"Small talk",s:[
+ {zh:"認識新朋友",en:"Meeting someone new",r:["You","Traveler"],l:[
+  [1,"Hi, is this seat taken?","嗨，這個位子有人坐嗎？"],
+  [0,"No, go ahead.","沒有，請坐。"],
+  [1,"Thanks. I'm Emma, by the way.","謝謝。對了，我叫 Emma。"],
+  [0,"Nice to meet you, Emma. I'm Kevin.","很高興認識你，Emma。我是 Kevin。"],
+  [1,"Where are you from, Kevin?","Kevin，你從哪裡來？"],
+  [0,"I'm from Taiwan. How about you?","我來自台灣。你呢？"],
+  [1,"I'm from Australia. Are you here on vacation?","我來自澳洲。你是來度假的嗎？"],
+  [0,"Yes, for a week. It's my first time here.","對，待一個星期。這是我第一次來。"],
+  [1,"How do you like it so far?","到目前為止覺得怎麼樣？"],
+  [0,"I love it. The food is amazing.","我很喜歡。食物超好吃。"],
+  [1,"What do you do back home?","你在家鄉是做什麼的？"],
+  [0,"I'm an engineer. What about you?","我是工程師。你呢？"],
+  [1,"I'm a nurse. I've always wanted to visit Taiwan!","我是護理師。我一直想去台灣！"],
+  [0,"You should come. I can give you some tips.","你應該來。我可以給你一些建議。"]],
+  k:[["Is this seat taken?","這個位子有人坐嗎？"],["Where are you from?","你從哪裡來？"],["How do you like it so far?","到目前為止覺得怎麼樣？"],["What do you do?","你是做什麼的？"]]},
+ {zh:"聊天氣與行程",en:"Weather and plans",r:["You","Roommate"],l:[
+  [1,"Morning! It's a beautiful day, isn't it?","早！今天天氣真好，對吧？"],
+  [0,"It is. Much better than yesterday.","是啊。比昨天好多了。"],
+  [1,"I know. It rained all day. What are your plans for today?","對啊，昨天下了一整天雨。你今天有什麼計畫？"],
+  [0,"I'm thinking of going to the beach. Have you been?","我想去海邊。你去過了嗎？"],
+  [1,"Yes, two days ago. Go early, it gets crowded.","去過，兩天前。早點去，人會很多。"],
+  [0,"Good to know. Is it far from here?","謝謝提醒。離這裡遠嗎？"],
+  [1,"About half an hour by bus.","搭公車大約半小時。"],
+  [0,"What about you? Any plans?","那你呢？有什麼計畫？"],
+  [1,"I'm going hiking, but the forecast says it might rain later.","我要去健行，但預報說晚點可能會下雨。"],
+  [0,"You'd better bring a raincoat, then.","那你最好帶件雨衣。"],
+  [1,"Good idea. Do you want to have dinner together tonight?","好主意。今晚要不要一起吃晚餐？"],
+  [0,"I'd love to. What time?","好啊。幾點？"],
+  [1,"How about seven, in the lobby?","七點在大廳如何？"],
+  [0,"Sounds good. See you then!","好。到時候見！"]],
+  k:[["What are your plans for today?","你今天有什麼計畫？"],["I'm thinking of going to …","我想去…"],["It might rain later.","晚點可能會下雨。"],["Sounds good. See you then!","好，到時候見！"]]},
+ {zh:"道別與保持聯絡",en:"Saying goodbye",r:["You","Friend"],l:[
+  [1,"So, you're leaving tomorrow?","所以你明天要走了？"],
+  [0,"Yes, my flight is at noon.","對，我的班機是中午。"],
+  [1,"Time flies. It was great hanging out with you.","時間過得真快。跟你一起玩很開心。"],
+  [0,"Same here. I had a wonderful time.","我也是。我玩得很愉快。"],
+  [1,"We should keep in touch. Are you on Instagram?","我們應該保持聯絡。你有用 Instagram 嗎？"],
+  [0,"Yes. Let me add you. What's your username?","有。我加你。你的帳號是什麼？"],
+  [1,"It's emma underscore travels.","是 emma_travels。"],
+  [0,"Found you. I'll send you the photos from the trip.","找到了。我會把這趟旅行的照片傳給你。"],
+  [1,"Please do! Let me know if you ever come to Sydney.","一定要！如果你來雪梨要跟我說。"],
+  [0,"I will. And you're always welcome in Taipei.","我會的。也隨時歡迎你來台北。"],
+  [1,"I'll take you up on that. Have a safe flight!","那我就不客氣了。一路平安！"],
+  [0,"Thanks. Take care, and see you again soon.","謝謝。保重，希望很快再見。"]],
+  k:[["It was great hanging out with you.","跟你一起玩很開心。"],["We should keep in touch.","我們應該保持聯絡。"],["Have a safe flight!","一路平安！"],["Take care.","保重。"]]}
+]}
+];
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let ti=store.get("te.t",0), si=store.get("te.s",0), tab="talk", done=new Set(store.get("te.done",[]));
+if(!T[ti]){ti=0} if(!T[ti].s[si]){si=0}
+let token=0, waiting=-1, revealed=new Set(), quiz=null;
+const scene=()=>T[ti].s[si], key=()=>ti+"-"+si;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---- speech ----
+const synth=window.speechSynthesis; let voices=[];
+const FEM=/samantha|zira|jenny|aria|ava|allison|susan|victoria|karen|michelle|emma|sonia|libby|moira|tessa|serena|fiona|female|google us english/i, MAL=/alex|daniel|david|mark|guy|aaron|ryan|oliver|arthur|male/i;
+function loadVoices(){ if(!synth)return; const v=synth.getVoices().filter(x=>/^en/i.test(x.lang)); const us=v.filter(x=>/US/i.test(x.lang));
+  const b=us.find(x=>FEM.test(x.name))||v.find(x=>FEM.test(x.name))||us[0]||v[0];
+  const men=v.filter(x=>x!==b&&!FEM.test(x.name)&&MAL.test(x.name)); const a=men.find(x=>/US/i.test(x.lang))||men[0]||b; voices=[a,b]; }
+if(synth){loadVoices(); try{synth.addEventListener("voiceschanged",loadVoices)}catch(e){}}
+function say(text,who,cb){
+  if(!synth){cb&&setTimeout(cb,900);return}
+  try{ synth.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/…/g," something ")); u.lang="en-US"; u.rate=+$("rate").value; if(voices[who])u.voice=voices[who]; if(who===0&&voices[0]===voices[1])u.pitch=0.8;
+    let fin=false; const end=()=>{if(!fin){fin=true;cb&&cb()}}; u.onend=end; u.onerror=end; synth.speak(u);
+  }catch(e){cb&&cb()}
+}
+function stop(){token++;waiting=-1;if(synth){try{synth.cancel()}catch(e){}} $("playAll").textContent="▶ 播放整段"; document.querySelectorAll(".ln.now").forEach(e=>e.classList.remove("now"));}
+
+// ---- nav ----
+function renderThemes(){
+  $("themes").innerHTML=T.map((t,i)=>`<button class="gate" aria-pressed="${i===ti}" data-i="${i}"><i>${String(i+1).padStart(2,"0")}</i><span><b>${t.zh}</b><small>${t.en}</small></span></button>`).join("");
+}
+function renderScenes(){
+  $("scenes").innerHTML=T[ti].s.map((s,i)=>`<button class="sc" aria-pressed="${i===si}" data-i="${i}"><span class="n">${i+1}</span><span>${s.zh}<small>${s.en}</small></span>${done.has(ti+"-"+i)?'<span class="ok" title="已完成">✓</span>':""}</button>`).join("");
+  $("doneN").textContent=done.size;
+}
+$("allN").textContent=T.reduce((n,t)=>n+t.s.length,0);
+$("themes").onclick=e=>{const b=e.target.closest(".gate");if(!b)return;ti=+b.dataset.i;si=0;open()};
+$("scenes").onclick=e=>{const b=e.target.closest(".sc");if(!b)return;si=+b.dataset.i;open()};
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;tab=b.dataset.tab;stop();quiz=null;renderPane()};
+
+function open(){
+  stop(); revealed=new Set(); quiz=null; store.set("te.t",ti); store.set("te.s",si);
+  const s=scene();
+  $("sTitle").textContent=s.zh+"　"+s.en;
+  $("sSub").textContent=T[ti].zh+" "+T[ti].en+"　·　"+s.l.length+" 句　·　角色："+s.r.join(" / ");
+  $("role").innerHTML=`<option value="-1">不扮演（全部顯示）</option><option value="0">${s.r[0]}</option><option value="1">${s.r[1]}</option>`;
+  renderThemes(); renderScenes(); renderPane();
+}
+function renderDoneBtn(){ $("markDone").textContent=done.has(key())?"✓ 已完成（取消）":"標記為已完成"; }
+$("markDone").onclick=()=>{done.has(key())?done.delete(key()):done.add(key());store.set("te.done",[...done]);renderDoneBtn();renderScenes()};
+
+// ---- panes ----
+function renderPane(){
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  ["playAll","showZh","role"].forEach(id=>{const el=$(id);(el.closest("label")||el).style.display=tab==="talk"?"":"none"});
+  renderDoneBtn();
+  if(tab==="talk")renderTalk(); else if(tab==="key")renderKey(); else renderQuiz();
+}
+function renderTalk(){
+  const s=scene(), me=+$("role").value;
+  $("pane").className=$("showZh").checked?"":"hidezh";
+  $("pane").innerHTML=`<p class="note">${synth?"點任一句可聽發音。":"這個瀏覽器不支援語音朗讀，仍可閱讀與練習。"}${me>=0?"你扮演 "+s.r[me]+"：看中文提示先自己說，再點開核對。":""}</p><ol class="lines">`+
+    s.l.map((l,i)=>`<li class="ln ${l[0]?"b":"a"} ${l[0]===me&&!revealed.has(i)?"mask":""}" data-i="${i}"><span class="who">${esc(s.r[l[0]])}</span><button class="bub"><span class="en">${esc(l[1])}</span><span class="zh">${esc(l[2])}</span></button></li>`).join("")+"</ol>";
+}
+function lineEl(i){return document.querySelector('.ln[data-i="'+i+'"]')}
+function mark(i){document.querySelectorAll(".ln.now").forEach(e=>e.classList.remove("now"));const el=lineEl(i);if(el){el.classList.add("now");el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
+function step(i,tk){
+  const s=scene(), me=+$("role").value;
+  if(tk!==token)return;
+  if(i>=s.l.length){stop();return}
+  mark(i);
+  if(s.l[i][0]===me&&!revealed.has(i)){waiting=i;return}
+  say(s.l[i][1],s.l[i][0],()=>setTimeout(()=>step(i+1,tk),350));
+}
+$("playAll").onclick=()=>{
+  if($("playAll").textContent.startsWith("■")){stop();return}
+  stop(); if(+$("role").value>=0){revealed=new Set();renderTalk()}
+  $("playAll").textContent="■ 停止"; const tk=token; step(0,tk);
+};
+$("pane").addEventListener("click",e=>{
+  const ln=e.target.closest(".ln");
+  if(ln&&tab==="talk"){
+    const i=+ln.dataset.i, l=scene().l[i];
+    revealed.add(i); ln.classList.remove("mask");
+    if(waiting===i){waiting=-1;const tk=token;say(l[1],l[0],()=>setTimeout(()=>step(i+1,tk),350))}
+    else{stop();mark(i);say(l[1],l[0],()=>ln.classList.remove("now"))}
+    return;
+  }
+  const k=e.target.closest("[data-say]"); if(k){say(k.dataset.say,0);return}
+  const o=e.target.closest(".opt"); if(o&&!o.disabled){answer(+o.dataset.i);return}
+  const a=e.target.closest("[data-act]"); if(a){ if(a.dataset.act==="next"){quiz.i++;drawQ()} else if(a.dataset.act==="retry"){quiz=null;renderQuiz()} else if(a.dataset.act==="listen"){say(quiz.q[quiz.i].audio,0)} else if(a.dataset.act==="nextScene"){nextScene()} }
+});
+$("showZh").onchange=()=>{$("pane").className=$("showZh").checked?"":"hidezh"};
+$("role").onchange=()=>{stop();revealed=new Set();renderTalk()};
+
+function renderKey(){
+  $("pane").className="";
+  $("pane").innerHTML=`<p class="note">這個場景最常用的句型，點一下聽發音，跟著唸三次。</p><ul class="kp">`+scene().k.map(k=>`<li><button data-say="${esc(k[0])}"><span class="en">${esc(k[0])}</span><span class="zh">${esc(k[1])}</span></button></li>`).join("")+"</ul>";
+}
+
+// ---- quiz ----
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function buildQuiz(){
+  const L=scene().l, idx=shuffle(L.map((_,i)=>i)), q=[];
+  const pick=(not,n)=>shuffle(L.map((_,i)=>i).filter(i=>!not.includes(i))).slice(0,n);
+  for(let n=0;n<5;n++){
+    const i=idx[n], type=n%3;
+    if(type===0){ const o=shuffle([i,...pick([i],3)]); q.push({h:"這句中文的英文怎麼說？",stem:L[i][2],opts:o.map(x=>L[x][1]),ans:o.indexOf(i)}) }
+    else if(type===1){ const j=i<L.length-1?i:i-1; const o=shuffle([j+1,...pick([j,j+1],3)]); q.push({h:"對方這樣說，下一句最可能是？",stem:L[j][1],opts:o.map(x=>L[x][1]),ans:o.indexOf(j+1)}) }
+    else{ const o=shuffle([i,...pick([i],3)]); q.push(synth?{h:"聽力：聽到的句子是什麼意思？",stem:"",audio:L[i][1],opts:o.map(x=>L[x][2]),ans:o.indexOf(i)}:{h:"這句英文是什麼意思？",stem:L[i][1],opts:o.map(x=>L[x][2]),ans:o.indexOf(i)}) }
+  }
+  return {q,i:0,score:0};
+}
+function renderQuiz(){ $("pane").className=""; if(!quiz)quiz=buildQuiz(); drawQ(); }
+function drawQ(){
+  const Q=quiz.q[quiz.i];
+  if(!Q){
+    const pass=quiz.score>=4; if(pass){done.add(key());store.set("te.done",[...done]);renderDoneBtn();renderScenes()}
+    $("pane").innerHTML=`<div class="q"><h3>測驗結果</h3><p class="score">${quiz.score} / 5</p><p>${pass?"通過！這個場景已標記為完成。":"答對 4 題以上才算通過。回去再聽一次對話，然後重考。"}</p><div class="row"><button class="btn alt" data-act="retry">再考一次</button><button class="btn go" data-act="nextScene">下一個場景 →</button></div></div>`;
+    return;
+  }
+  $("pane").innerHTML=`<div class="q"><h3>第 ${quiz.i+1} / 5 題　${Q.h}</h3>${Q.audio?'<p class="stem"><button class="btn" data-act="listen">🔊 播放句子</button></p>':`<p class="stem">${esc(Q.stem)}</p>`}<div class="opts">${Q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div><p class="fb" id="fb"></p><div id="nx"></div></div>`;
+}
+function answer(i){
+  const Q=quiz.q[quiz.i], ok=i===Q.ans; if(ok)quiz.score++;
+  document.querySelectorAll(".opt").forEach((b,j)=>{b.disabled=true;if(j===Q.ans)b.classList.add("right");else if(j===i)b.classList.add("wrong")});
+  $("fb").className="fb "+(ok?"g":"r"); $("fb").textContent=ok?"答對了！":"答錯了，正確答案已標示。"+(Q.audio?"原句："+Q.audio:"");
+  $("nx").innerHTML=`<button class="btn" data-act="next">${quiz.i<4?"下一題":"看結果"}</button>`;
+}
+function nextScene(){ if(si<T[ti].s.length-1)si++; else{ti=(ti+1)%T.length;si=0} tab="talk"; open(); window.scrollTo({top:0}); }
+
+open();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
